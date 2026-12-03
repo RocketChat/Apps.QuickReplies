@@ -50,13 +50,12 @@ export async function getReplacementValues(
 ): Promise<Replacements> {
 	switch (room.type) {
 		case RoomType.CHANNEL:
-			return await buildChannelMessageReplacements(user, room, read);
+		case RoomType.PRIVATE_GROUP:
+			return await buildRoomMessageReplacements(user, room, read);
 		case RoomType.DIRECT_MESSAGE:
 			return await buildDirectMessageReplacements(user, room, read);
 		case RoomType.LIVE_CHAT:
 			return await buildLiveChatMessageReplacements(user, room, read);
-		case RoomType.PRIVATE_GROUP:
-			return await buildPrivateMessageReplacements(user, room, read);
 	}
 }
 
@@ -81,16 +80,13 @@ async function buildDirectMessageReplacements(
 	}
 }
 
-async function buildChannelMessageReplacements(
+async function buildRoomMessageReplacements(
 	user: IUser,
 	room: IRoom,
 	read: IRead,
 ) {
 	const prevMessages = await getSortedMessages(room.id, read);
 	const receiverUser = await getFirstNonSender(prevMessages, user, read);
-	if (!receiverUser) {
-		return {};
-	}
 
 	return {
 		...(receiverUser?.name && { name: receiverUser.name }),
@@ -124,27 +120,6 @@ async function buildLiveChatMessageReplacements(
 	} else {
 		return {};
 	}
-}
-
-async function buildPrivateMessageReplacements(
-	user: IUser,
-	room: IRoom,
-	read: IRead,
-) {
-	const prevMessages = await getSortedMessages(room.id, read);
-	const receiverUser = await getFirstNonSender(prevMessages, user, read);
-	if (!receiverUser) {
-		return {};
-	}
-
-	return {
-		...(receiverUser?.name && { name: receiverUser.name }),
-		...(receiverUser?.username && { username: receiverUser.username }),
-		...(receiverUser?.emails?.[0]?.address && {
-			email: receiverUser.emails[0].address,
-		}),
-		...(room.slugifiedName && { room: room.slugifiedName }),
-	};
 }
 
 async function getSortedMessages(roomId: string, read: IRead) {
