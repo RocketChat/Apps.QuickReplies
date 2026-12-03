@@ -182,7 +182,13 @@ export class Handler implements IHandler {
 		  value, '', true
 		);
 	
-		await sendMessage(this.modify, this.sender, this.room, response);
+		await sendMessage(
+			this.modify,
+			this.sender,
+			this.room,
+			response,
+			this.threadId,
+		);
 	}
 	
 	public async replyUsingAI(message?: string): Promise<void> {
