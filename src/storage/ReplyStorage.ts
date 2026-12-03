@@ -61,13 +61,11 @@ export class ReplyStorage {
 	}
 
 	// Checks if the reply name is unique for the user
-	private async isUniqueReplyName(
-		user: IUser,
+	private isUniqueReplyName(
+		replies: IReply[],
 		name: string,
 		replyId?: string,
-	): Promise<boolean> {
-		const replies = await this.getReplyForUser(user);
-
+	): boolean {
 		const replyFound = replies.find((reply) => reply.name === name);
 		if (replyFound && replyId) {
 			return replyFound.id === replyId;
@@ -104,7 +102,8 @@ export class ReplyStorage {
 		}
 
 		try {
-			if (!(await this.isUniqueReplyName(user, name))) {
+			const userReplies = await this.readUserReplies(user);
+			if (!this.isUniqueReplyName(userReplies, name)) {
 				return {
 					success: false,
 					error: t('Error_Reply_Name_Already_Exists', language),
@@ -112,9 +111,8 @@ export class ReplyStorage {
 			}
 
 			const association = this.getAssociations(user.id);
-			const userPrevReply: IReply[] = await this.getReplyForUser(user);
 
-			userPrevReply.push({
+			userReplies.push({
 				id: this.createUniqueId(user.id),
 				name,
 				body,
@@ -122,7 +120,7 @@ export class ReplyStorage {
 
 			await this.persistence.updateByAssociations(
 				association,
-				userPrevReply,
+				userReplies,
 				true,
 			);
 			return { success: true };
@@ -135,13 +133,17 @@ export class ReplyStorage {
 		}
 	}
 
+	private async readUserReplies(user: IUser): Promise<IReply[]> {
+		const associations = this.getAssociations(user.id);
+		const reply = await this.persistenceRead.readByAssociations(
+			associations,
+		);
+		return reply && reply.length ? (reply[0] as IReply[]) : [];
+	}
+
 	public async getReplyForUser(user: IUser): Promise<IReply[]> {
 		try {
-			const associations = this.getAssociations(user.id);
-			const reply = await this.persistenceRead.readByAssociations(
-				associations,
-			);
-			return reply && reply.length ? (reply[0] as IReply[]) : [];
+			return await this.readUserReplies(user);
 		} catch (error) {
 			console.warn('Get Reply Error:', error);
 			return [];
@@ -170,14 +172,14 @@ export class ReplyStorage {
 		}
 
 		try {
-			if (!(await this.isUniqueReplyName(user, name, replyId))) {
+			const userReplies = await this.readUserReplies(user);
+			if (!this.isUniqueReplyName(userReplies, name, replyId)) {
 				return {
 					success: false,
 					error: t('Error_Reply_Name_Already_Exists', language),
 				};
 			}
 
-			const userReplies = await this.getReplyForUser(user);
 			const replyIndex = userReplies.findIndex(
 				(reply) => reply.id === replyId,
 			);
@@ -213,7 +215,7 @@ export class ReplyStorage {
 		language: Language,
 	): Promise<{ success: boolean; error?: string }> {
 		try {
-			const userReplies = await this.getReplyForUser(user);
+			const userReplies = await this.readUserReplies(user);
 			const replyIndex = userReplies.findIndex(
 				(reply) => reply.id === replyId,
 			);
