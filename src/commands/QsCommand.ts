@@ -118,7 +118,7 @@ export class QsCommand implements ISlashCommand {
 		)) as Replacements;
 
 		const message = replacePlaceholders(reply.body.trim(), replacements);
-		await sendMessage(modify, context.getSender(), room, message);
+		await sendMessage(modify, user, room, message, context.getThreadId());
 	}
 
 	private async getUserReplies(
