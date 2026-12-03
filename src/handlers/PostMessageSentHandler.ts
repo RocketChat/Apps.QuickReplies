@@ -115,12 +115,21 @@ export class PostMessageSentHandler {
 
 				let suggestions: string[];
 				try {
-					const parsed = JSON.parse(aiResponse);
+					const parsed: unknown = JSON.parse(aiResponse);
 					suggestions = Array.isArray(parsed)
-						? parsed.slice(0, 3)
+						? parsed
+							.filter(
+								(suggestion: unknown): suggestion is string =>
+									typeof suggestion === 'string' && suggestion.trim().length > 0,
+								)
+							.slice(0, 3)
 						: [aiResponse];
 				} catch {
 					suggestions = [aiResponse];
+				}
+
+				if (suggestions.length === 0) {
+					continue;
 				}
 
 				await sendSuggestionNotification(
